@@ -10,6 +10,8 @@ NexusStream.API
 │  ├─ DashboardController.cs
 │  ├─ DebugController.cs
 │  ├─ InventoryController.cs
+│  ├─ ProfileController.cs
+│  ├─ SettingsController.cs
 │  ├─ ShipmentsController.cs
 │  ├─ SuppliersController.cs
 │  └─ UsersController.cs
@@ -73,7 +75,6 @@ NexusStream.API
 │  ├─ EncryptionService.cs
 │  ├─ OtpService.cs
 │  └─ SanitizationService.cs
-├─ ss.html
 └─ wwwroot
    ├─ css
    │  └─ icons.css
