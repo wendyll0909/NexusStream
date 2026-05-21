@@ -1,0 +1,211 @@
+<div class="p-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div
+            class="bg-white p-6 rounded-xl shadow-md border-l-4 border-purple-600 transition-transform hover:-translate-y-1">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 font-medium uppercase tracking-wider">Total Inventory</p>
+                    <h3 id="totalItems" class="text-2xl font-bold text-gray-800">0</h3>
+                </div>
+                <div class="bg-purple-100 p-3 rounded-lg"><i class="bi bi-box text-purple-600 text-xl"></i></div>
+            </div>
+        </div>
+        <div
+            class="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-600 transition-transform hover:-translate-y-1">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 font-medium uppercase tracking-wider">Active Suppliers</p>
+                    <h3 id="totalSuppliers" class="text-2xl font-bold text-gray-800">0</h3>
+                </div>
+                <div class="bg-blue-100 p-3 rounded-lg"><i class="bi bi-truck text-blue-600 text-xl"></i></div>
+            </div>
+        </div>
+        <div
+            class="bg-white p-6 rounded-xl shadow-md border-l-4 border-green-600 transition-transform hover:-translate-y-1">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500 font-medium uppercase tracking-wider">Stock Value</p>
+                    <h3 id="totalValue" class="text-2xl font-bold text-gray-800">₱0.00</h3>
+                </div>
+                <div class="bg-green-100 p-3 rounded-lg"><i class="bi bi-currency-dollar text-green-600 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div class="bg-white p-6 rounded-xl shadow-md">
+            <h3 class="text-gray-700 font-bold mb-4">Stock Distribution by Category</h3>
+            <div class="h-64">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-md">
+            <h3 class="text-gray-700 font-bold mb-4">Low Stock Alerts</h3>
+            <div class="h-64 overflow-y-auto">
+                <div id="lowStockAlerts" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+        <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+            <h2 class="text-lg font-bold text-gray-800">Recent Inventory Updates</h2>
+            <button onclick="loadDashboardData()"
+                class="text-xs bg-purple-100 text-purple-600 px-3 py-1 rounded-full hover:bg-purple-200">
+                <i class="bi bi-arrow-repeat"></i> Refresh
+            </button>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">SKU</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stock Level</th>
+                    </tr>
+                </thead>
+                <tbody id="recentInventoryBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+<script src="../js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let categoryChart = null;
+    let lowStockInterval = null;
+
+    async function loadDashboardData() {
+        const token = localStorage.getItem('token');
+        const API_URL = CONFIG.API_BASE_URL;
+
+        if (!token) {
+            console.error('No token found');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_URL}/dashboard/summary`, {
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+            });
+
+            if (response.status === 401) {
+                console.error('Unauthorized - redirecting to login');
+                localStorage.clear();
+                window.location.href = '/index.html';
+                return;
+            }
+
+            const result = await response.json();
+
+            if (result.success) {
+                const data = result.data;
+
+                // Update Cards
+                document.getElementById('totalItems').textContent = data.totalInventoryItems || 0;
+                document.getElementById('totalSuppliers').textContent = data.totalSuppliers || 0;
+                document.getElementById('totalValue').textContent = new Intl.NumberFormat('en-PH', {
+                    style: 'currency', currency: 'PHP'
+                }).format(data.totalInventoryValue || 0);
+
+                // Update Table
+                const tbody = document.getElementById('recentInventoryBody');
+                if (data.recentInventory && data.recentInventory.length) {
+                    tbody.innerHTML = data.recentInventory.map(item => `
+                        <tr class="hover:bg-gray-50 border-b last:border-0">
+                            <td class="px-6 py-4 text-sm font-mono text-purple-700">${escapeHtml(item.sku)}</td>
+                            <td class="px-6 py-4 text-sm text-gray-700">${escapeHtml(item.itemName)}</td>
+                            <td class="px-6 py-4 text-sm font-semibold">
+                                <span class="${item.stockLevel <= 10 ? 'text-red-600' : 'text-green-600'}">
+                                    ${item.stockLevel} units
+                                </span>
+                            </td>
+                         </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-4 text-center text-gray-500">No inventory data</td></tr>';
+                }
+
+                // Destroy existing chart if it exists
+                if (categoryChart) {
+                    categoryChart.destroy();
+                }
+
+                // Create Category Distribution Chart
+                if (data.categoryDistribution && Object.keys(data.categoryDistribution).length > 0) {
+                    const ctx = document.getElementById('categoryChart').getContext('2d');
+                    categoryChart = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: Object.keys(data.categoryDistribution),
+                            datasets: [{
+                                data: Object.values(data.categoryDistribution),
+                                backgroundColor: ['#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'bottom' }
+                            }
+                        }
+                    });
+                }
+
+                // Load low stock alerts
+                await loadLowStockAlerts();
+            } else {
+                console.error('API returned error:', result.message);
+            }
+        } catch (error) {
+            console.error('Dashboard Load Error:', error);
+        }
+    }
+
+    async function loadLowStockAlerts() {
+        const token = localStorage.getItem('token');
+        const API_URL = CONFIG.API_BASE_URL;
+
+        try {
+            const response = await fetch(`${API_URL}/dashboard/alerts`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await response.json();
+
+            const alertsDiv = document.getElementById('lowStockAlerts');
+            if (result.success && result.data && result.data.length > 0) {
+                alertsDiv.innerHTML = result.data.map(alert => `
+                    <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded">
+                        <div class="flex items-start gap-2">
+                            <i class="bi bi-exclamation-triangle-fill text-red-500 mt-0.5"></i>
+                            <div>
+                                <p class="font-semibold text-red-700 text-sm">${escapeHtml(alert.type)}</p>
+                                <p class="text-red-600 text-xs">${escapeHtml(alert.message)}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                alertsDiv.innerHTML = '<div class="text-gray-500 text-sm text-center py-4">No low stock alerts</div>';
+            }
+        } catch (error) {
+            console.error('Error loading alerts:', error);
+        }
+    }
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Auto-refresh every 30 seconds
+    loadDashboardData();
+    if (lowStockInterval) clearInterval(lowStockInterval);
+    lowStockInterval = setInterval(loadDashboardData, 30000);
+</script>

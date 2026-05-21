@@ -1,0 +1,292 @@
+<div class="page-content">
+    <div class="bg-white shadow-sm px-8 py-4">
+        <h2 class="text-2xl font-bold text-gray-800">Logistics & Shipments</h2>
+        <p class="text-gray-500">Track and manage deliveries from suppliers</p>
+    </div>
+
+    <div class="p-8">
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex gap-2">
+                <button onclick="filterShipments('all')" id="shipFilterAll" class="px-4 py-2 rounded-lg bg-purple-600 text-white">All</button>
+                <button onclick="filterShipments('Processing')" id="shipFilterProcessing" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700">Processing</button>
+                <button onclick="filterShipments('In Transit')" id="shipFilterTransit" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700">In Transit</button>
+                <button onclick="filterShipments('Delivered')" id="shipFilterDelivered" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700">Delivered</button>
+            </div>
+            <button onclick="openCreateShipmentModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+                <i class="bi bi-plus-circle"></i> Create Shipment
+            </button>
+        </div>
+
+        <!-- Shipments Table -->
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tracking #</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item / Supplier</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Quantity</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Est. Delivery</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actual Delivery</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="shipmentsTableBody" class="divide-y divide-gray-200"></tbody>
+                20#
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Shipment Modal -->
+    <div id="createShipmentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+            <h2 class="text-xl font-bold mb-4">Create New Shipment</h2>
+            <form id="createShipmentForm">
+                <div class="mb-3">
+                    <label class="block text-sm font-medium mb-1">Select Accepted Bid</label>
+                    <select id="bidId" required class="w-full px-3 py-2 border rounded-lg"></select>
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-medium mb-1">Tracking Number</label>
+                    <input type="text" id="trackingNumber" required placeholder="TRK-0000" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">Expected Delivery Date</label>
+                    <input type="date" id="deliveryDate" required class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700">Create Shipment</button>
+                    <button type="button" onclick="closeCreateShipmentModal()" class="flex-1 bg-gray-300 py-2 rounded-lg hover:bg-gray-400">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Update Status Modal -->
+    <div id="updateStatusModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
+            <h2 class="text-xl font-bold mb-4">Update Shipment Status</h2>
+            <form id="updateStatusForm">
+                <input type="hidden" id="updateShipmentId">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">New Status</label>
+                    <select id="newStatus" required class="w-full px-3 py-2 border rounded-lg">
+                        <option value="Processing">Processing</option>
+                        <option value="In Transit">In Transit</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700">Update</button>
+                    <button type="button" onclick="closeUpdateStatusModal()" class="flex-1 bg-gray-300 py-2 rounded-lg hover:bg-gray-400">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="../js/config.js"></script>
+<script>
+    const API_URL = CONFIG.API_BASE_URL;
+    const token = localStorage.getItem('token');
+    let allShipments = [];
+    let currentShipFilter = 'all';
+
+    if (!token) window.parent.location.href = '/index.html';
+
+    function getShipStatusClass(status) {
+        switch(status) {
+            case 'Delivered': return 'bg-green-100 text-green-700';
+            case 'In Transit': return 'bg-blue-100 text-blue-700';
+            case 'Cancelled': return 'bg-red-100 text-red-700';
+            default: return 'bg-yellow-100 text-yellow-700';
+        }
+    }
+
+    function formatDate(dateString) {
+        if (!dateString) return '-';
+        return new Date(dateString).toLocaleDateString();
+    }
+
+    async function loadShipments() {
+        try {
+            const response = await fetch(`${API_URL}/shipments`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await response.json();
+            if (result.success) {
+                allShipments = result.data;
+                renderShipments();
+            }
+        } catch (error) {
+            console.error('Error loading shipments:', error);
+        }
+    }
+
+    function renderShipments() {
+        const tbody = document.getElementById('shipmentsTableBody');
+        const filtered = currentShipFilter === 'all' ? allShipments : allShipments.filter(s => s.status === currentShipFilter);
+        
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500">No shipments found</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = filtered.map(s => {
+            let bidInfo = { itemName: 'N/A', supplierName: 'N/A', quantity: 0 };
+            if (s.bidInfo) {
+                const parts = s.bidInfo.split(' - ');
+                bidInfo.itemName = parts[0] || 'N/A';
+                bidInfo.quantity = parts[1]?.replace(' units', '') || 0;
+                bidInfo.supplierName = parts[2] || 'N/A';
+            }
+            return `
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 font-mono text-sm font-bold text-purple-600">${escapeHtml(s.trackingNumber)}</td>
+                <td class="px-6 py-4">
+                    <div class="font-medium">${escapeHtml(bidInfo.itemName)}</div>
+                    <div class="text-xs text-gray-500">${escapeHtml(bidInfo.supplierName)}</div>
+                </td>
+                <td class="px-6 py-4">${bidInfo.quantity}</td>
+                <td class="px-6 py-4">
+                    <span class="px-2 py-1 rounded-full text-xs font-semibold ${getShipStatusClass(s.status)}">
+                        ${s.status}
+                    </span>
+                </td>
+                <td class="px-6 py-4 text-sm">${formatDate(s.deliveryDate)}</td>
+                <td class="px-6 py-4 text-sm">${formatDate(s.deliveredDate)}</td>
+                <td class="px-6 py-4">
+                    <button onclick="openUpdateStatusModal(${s.shipmentID}, '${s.status}')" class="text-purple-600 hover:text-purple-800">
+                        <i class="bi bi-pencil-square"></i> Update
+                    </button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function filterShipments(status) {
+        currentShipFilter = status;
+        
+        ['all', 'Processing', 'In Transit', 'Delivered'].forEach(s => {
+            const btnId = s === 'In Transit' ? 'shipFilterTransit' : `shipFilter${s.charAt(0).toUpperCase() + s.slice(1)}`;
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                if (s === status) {
+                    btn.className = 'px-4 py-2 rounded-lg bg-purple-600 text-white';
+                } else {
+                    btn.className = 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700';
+                }
+            }
+        });
+        
+        renderShipments();
+    }
+
+    async function openCreateShipmentModal() {
+        try {
+            const response = await fetch(`${API_URL}/bids`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await response.json();
+            const acceptedBids = result.data?.filter(b => b.status === 'Accepted') || [];
+            
+            if (!acceptedBids.length) {
+                alert('No accepted bids available. Please accept a bid first.');
+                return;
+            }
+            
+            document.getElementById('bidId').innerHTML = acceptedBids.map(b => 
+                `<option value="${b.bidID}">${b.itemName} - ${b.supplierName} (${b.quantity} units)</option>`
+            ).join('');
+            
+            document.getElementById('createShipmentModal').classList.add('flex');
+            document.getElementById('createShipmentModal').classList.remove('hidden');
+        } catch (error) {
+            console.error('Error loading bids:', error);
+            alert('Error loading accepted bids');
+        }
+    }
+
+    function closeCreateShipmentModal() {
+        document.getElementById('createShipmentModal').classList.add('hidden');
+        document.getElementById('createShipmentModal').classList.remove('flex');
+        document.getElementById('createShipmentForm').reset();
+    }
+
+    function openUpdateStatusModal(shipmentId, currentStatus) {
+        document.getElementById('updateShipmentId').value = shipmentId;
+        document.getElementById('newStatus').value = currentStatus;
+        document.getElementById('updateStatusModal').classList.add('flex');
+        document.getElementById('updateStatusModal').classList.remove('hidden');
+    }
+
+    function closeUpdateStatusModal() {
+        document.getElementById('updateStatusModal').classList.add('hidden');
+        document.getElementById('updateStatusModal').classList.remove('flex');
+    }
+
+    document.getElementById('createShipmentForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const shipmentData = {
+            bidID: parseInt(document.getElementById('bidId').value),
+            trackingNumber: document.getElementById('trackingNumber').value,
+            deliveryDate: document.getElementById('deliveryDate').value
+        };
+        
+        try {
+            const response = await fetch(`${API_URL}/shipments`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(shipmentData)
+            });
+            const result = await response.json();
+            if (result.success) {
+                alert('Shipment created successfully!');
+                closeCreateShipmentModal();
+                loadShipments();
+            } else {
+                alert(result.message || 'Error creating shipment');
+            }
+        } catch (error) {
+            console.error('Error creating shipment:', error);
+            alert('Error creating shipment');
+        }
+    });
+
+    document.getElementById('updateStatusForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const shipmentId = document.getElementById('updateShipmentId').value;
+        const newStatus = document.getElementById('newStatus').value;
+        
+        try {
+            const response = await fetch(`${API_URL}/shipments/${shipmentId}/status`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(newStatus)
+            });
+            const result = await response.json();
+            if (result.success) {
+                alert(`Shipment status updated to ${newStatus}!`);
+                closeUpdateStatusModal();
+                loadShipments();
+            } else {
+                alert(result.message || 'Error updating status');
+            }
+        } catch (error) {
+            console.error('Error updating status:', error);
+            alert('Error updating status');
+        }
+    });
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    loadShipments();
+</script>

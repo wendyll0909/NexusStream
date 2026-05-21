@@ -1,0 +1,271 @@
+<div class="page-content">
+    <div class="bg-white shadow-sm px-8 py-4">
+        <h2 class="text-2xl font-bold text-gray-800">Procurement & Bidding</h2>
+        <p class="text-gray-500">Manage supplier bids and purchase requisitions</p>
+    </div>
+
+    <div class="p-8">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Bids</h1>
+            </div>
+            <button onclick="openBidModal()"
+                class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+                <i class="bi bi-plus-circle"></i> Create New Bid
+            </button>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex gap-2 mb-6">
+            <button onclick="filterBids('all')" id="filterAll" class="px-4 py-2 rounded-lg bg-purple-600 text-white">All</button>
+            <button onclick="filterBids('Pending')" id="filterPending" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700">Pending</button>
+            <button onclick="filterBids('Accepted')" id="filterAccepted" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700">Accepted</button>
+            <button onclick="filterBids('Rejected')" id="filterRejected" class="px-4 py-2 rounded-lg bg-gray-200 text-gray-700">Rejected</button>
+        </div>
+
+        <!-- Bids Table -->
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Supplier</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Quantity</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Unit Price</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total Amount</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bidsTableBody" class="divide-y divide-gray-200"></tbody>
+                20#
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Bid Modal -->
+    <div id="bidModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+            <h2 class="text-xl font-bold mb-4">Create New Bid</h2>
+            <form id="bidForm">
+                <div class="mb-3">
+                    <label class="block text-sm font-medium mb-1">Select Supplier</label>
+                    <select id="bidSupplierId" required class="w-full px-3 py-2 border rounded-lg"></select>
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-medium mb-1">Select Item</label>
+                    <select id="bidItemId" required class="w-full px-3 py-2 border rounded-lg"></select>
+                </div>
+                <div class="mb-3">
+                    <label class="block text-sm font-medium mb-1">Quantity</label>
+                    <input type="number" id="bidQuantity" required min="1" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-1">Bid Amount (₱)</label>
+                    <input type="number" step="0.01" id="bidAmount" required min="0.01" class="w-full px-3 py-2 border rounded-lg">
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700">Submit Bid</button>
+                    <button type="button" onclick="closeBidModal()" class="flex-1 bg-gray-300 py-2 rounded-lg hover:bg-gray-400">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="../js/config.js"></script>
+<script>
+    const API_URL = CONFIG.API_BASE_URL;
+    const token = localStorage.getItem('token');
+    let allBids = [];
+    let currentFilter = 'all';
+
+    if (!token) window.parent.location.href = '/index.html';
+
+    function getStatusClass(status) {
+        switch(status) {
+            case 'Accepted': return 'bg-green-100 text-green-700';
+            case 'Rejected': return 'bg-red-100 text-red-700';
+            default: return 'bg-yellow-100 text-yellow-700';
+        }
+    }
+
+    function formatDate(dateString) {
+        return new Date(dateString).toLocaleDateString();
+    }
+
+    async function loadBids() {
+        try {
+            const response = await fetch(`${API_URL}/bids`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await response.json();
+            if (result.success) {
+                allBids = result.data;
+                renderBids();
+            }
+        } catch (error) {
+            console.error('Error loading bids:', error);
+        }
+    }
+
+    function renderBids() {
+        const tbody = document.getElementById('bidsTableBody');
+        const filteredBids = currentFilter === 'all' ? allBids : allBids.filter(b => b.status === currentFilter);
+        
+        if (!filteredBids.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-4 text-center text-gray-500">No bids found</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = filteredBids.map(bid => `
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 text-sm">${formatDate(bid.submittedAt)}</td>
+                <td class="px-6 py-4 font-medium">${escapeHtml(bid.supplierName)}</td>
+                <td class="px-6 py-4">${escapeHtml(bid.itemName)}</td>
+                <td class="px-6 py-4">${bid.quantity}</td>
+                <td class="px-6 py-4">₱${bid.bidAmount.toLocaleString()}</td>
+                <td class="px-6 py-4 font-bold">₱${(bid.bidAmount * bid.quantity).toLocaleString()}</td>
+                <td class="px-6 py-4">
+                    <span class="px-2 py-1 rounded-full text-xs font-semibold ${getStatusClass(bid.status)}">
+                        ${bid.status}
+                    </span>
+                </td>
+                <td class="px-6 py-4">
+                    ${bid.status === 'Pending' ? `
+                        <button onclick="updateBidStatus(${bid.bidID}, 'Accepted')" class="text-green-600 hover:text-green-800 mr-2">
+                            <i class="bi bi-check-circle"></i> Accept
+                        </button>
+                        <button onclick="updateBidStatus(${bid.bidID}, 'Rejected')" class="text-red-600 hover:text-red-800">
+                            <i class="bi bi-x-circle"></i> Reject
+                        </button>
+                    ` : '<span class="text-gray-400">Processed</span>'}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function filterBids(status) {
+        currentFilter = status;
+        
+        // Update button styles
+        ['all', 'Pending', 'Accepted', 'Rejected'].forEach(s => {
+            const btn = document.getElementById(`filter${s.charAt(0).toUpperCase() + s.slice(1)}`);
+            if (btn) {
+                if (s === status) {
+                    btn.className = 'px-4 py-2 rounded-lg bg-purple-600 text-white';
+                } else {
+                    btn.className = 'px-4 py-2 rounded-lg bg-gray-200 text-gray-700';
+                }
+            }
+        });
+        
+        renderBids();
+    }
+
+    async function updateBidStatus(id, status) {
+        if (!confirm(`Are you sure you want to ${status.toLowerCase()} this bid?`)) return;
+        
+        try {
+            const response = await fetch(`${API_URL}/bids/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(status)
+            });
+            const result = await response.json();
+            if (result.success) {
+                alert(`Bid ${status} successfully! ${status === 'Accepted' ? 'Inventory updated.' : ''}`);
+                loadBids();
+            } else {
+                alert(result.message || 'Error updating bid status');
+            }
+        } catch (error) {
+            console.error('Error updating bid:', error);
+            alert('Error updating bid status');
+        }
+    }
+
+    async function openBidModal() {
+        try {
+            // Load suppliers for dropdown
+            const suppliersRes = await fetch(`${API_URL}/suppliers`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const suppliersData = await suppliersRes.json();
+            
+            const itemsRes = await fetch(`${API_URL}/inventory`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const itemsData = await itemsRes.json();
+            
+            if (suppliersData.success) {
+                document.getElementById('bidSupplierId').innerHTML = 
+                    '<option value="">Select Supplier</option>' + 
+                    suppliersData.data.map(s => `<option value="${s.supplierID}">${escapeHtml(s.companyName)}</option>`).join('');
+            }
+            
+            if (itemsData.success) {
+                document.getElementById('bidItemId').innerHTML = 
+                    '<option value="">Select Item</option>' + 
+                    itemsData.data.map(i => `<option value="${i.itemID}">${escapeHtml(i.itemName)} (${i.sku})</option>`).join('');
+            }
+            
+            document.getElementById('bidModal').classList.add('flex');
+            document.getElementById('bidModal').classList.remove('hidden');
+        } catch (error) {
+            console.error('Error loading form data:', error);
+            alert('Error loading suppliers and items');
+        }
+    }
+
+    function closeBidModal() {
+        document.getElementById('bidModal').classList.add('hidden');
+        document.getElementById('bidModal').classList.remove('flex');
+        document.getElementById('bidForm').reset();
+    }
+
+    document.getElementById('bidForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const bidData = {
+            supplierID: parseInt(document.getElementById('bidSupplierId').value),
+            itemID: parseInt(document.getElementById('bidItemId').value),
+            quantity: parseInt(document.getElementById('bidQuantity').value),
+            bidAmount: parseFloat(document.getElementById('bidAmount').value)
+        };
+        
+        if (!bidData.supplierID || !bidData.itemID) {
+            alert('Please select both supplier and item');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${API_URL}/bids`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(bidData)
+            });
+            const result = await response.json();
+            if (result.success) {
+                alert('Bid submitted successfully!');
+                closeBidModal();
+                loadBids();
+            } else {
+                alert(result.message || 'Error submitting bid');
+            }
+        } catch (error) {
+            console.error('Error submitting bid:', error);
+            alert('Error submitting bid');
+        }
+    });
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    loadBids();
+</script>

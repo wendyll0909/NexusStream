@@ -1,0 +1,288 @@
+<div class="page-content">
+    <div class="bg-white shadow-sm px-8 py-4">
+        <h2 class="text-2xl font-bold text-gray-800">System Settings</h2>
+        <p class="text-gray-500">Configure global system preferences and security policies</p>
+    </div>
+
+    <div class="p-8">
+        <div id="settingsSuccess" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4"></div>
+        <div id="settingsError" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4"></div>
+
+        <form id="settingsForm" class="space-y-6">
+            <!-- General Settings -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2 flex items-center gap-2">
+                    <i class="bi bi-globe2 text-purple-600"></i> General Settings
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">System Name</label>
+                        <input type="text" id="systemName" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                        <p class="text-xs text-gray-500 mt-1">Display name shown on login page</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Company Logo URL</label>
+                        <input type="url" id="companyLogo" class="mt-1 block w-full px-3 py-2 border rounded-lg" placeholder="https://example.com/logo.png">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Session Timeout (minutes)</label>
+                        <input type="number" id="sessionTimeout" min="5" max="480" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Default Language</label>
+                        <select id="defaultLanguage" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="en">English</option>
+                            <option value="tl">Filipino (Tagalog)</option>
+                            <option value="es">Español</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Time Zone</label>
+                        <select id="timeZone" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="Asia/Manila">Asia/Manila (GMT+8)</option>
+                            <option value="Asia/Singapore">Asia/Singapore (GMT+8)</option>
+                            <option value="America/New_York">America/New_York (GMT-5)</option>
+                            <option value="Europe/London">Europe/London (GMT+0)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Date Format</label>
+                        <select id="dateFormat" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                            <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                            <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Settings -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2 flex items-center gap-2">
+                    <i class="bi bi-shield-lock text-purple-600"></i> Security Settings
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">MFA Required for</label>
+                        <select id="mfaRequired" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="all">All Users</option>
+                            <option value="admin">Admin Only</option>
+                            <option value="none">None</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password Expiry (days)</label>
+                        <input type="number" id="passwordExpiry" min="30" max="365" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Max Login Attempts</label>
+                        <input type="number" id="maxLoginAttempts" min="3" max="10" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Lockout Duration (minutes)</label>
+                        <input type="number" id="lockoutDuration" min="5" max="60" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Session Timeout Warning (minutes before)</label>
+                        <input type="number" id="sessionWarning" min="1" max="10" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Enable Audit Logging</label>
+                        <select id="auditEnabled" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="true">Enabled</option>
+                            <option value="false">Disabled</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory Settings -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2 flex items-center gap-2">
+                    <i class="bi bi-box-seam text-purple-600"></i> Inventory Settings
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Low Stock Alert Threshold (units)</label>
+                        <input type="number" id="lowStockThreshold" min="1" max="100" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Auto-Reorder Enabled</label>
+                        <select id="autoReorder" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="true">Yes (Automatic Purchase Order)</option>
+                            <option value="false">No (Manual Approval Required)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Default Warehouse</label>
+                        <select id="defaultWarehouse" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="Manila">Manila Warehouse</option>
+                            <option value="Cebu">Cebu Warehouse</option>
+                            <option value="Davao">Davao Warehouse</option>
+                            <option value="Clark">Clark Hub</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Inventory Valuation Method</label>
+                        <select id="valuationMethod" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="fifo">FIFO (First In, First Out)</option>
+                            <option value="lifo">LIFO (Last In, First Out)</option>
+                            <option value="weighted">Weighted Average</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notification Settings -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2 flex items-center gap-2">
+                    <i class="bi bi-bell text-purple-600"></i> Notification Settings
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Low Stock Email Alerts</label>
+                        <select id="lowStockAlerts" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="true">Send to Inventory Manager</option>
+                            <option value="false">Disabled</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Daily Summary Report</label>
+                        <select id="dailySummary" class="mt-1 block w-full px-3 py-2 border rounded-lg">
+                            <option value="true">Send Daily at 8 AM</option>
+                            <option value="false">Disabled</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="resetSettings()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                    <i class="bi bi-arrow-repeat mr-2"></i> Reset to Default
+                </button>
+                <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                    <i class="bi bi-save mr-2"></i> Save All Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+<script src="../js/config.js"></script>
+<script>
+    const API_URL = CONFIG.API_BASE_URL;
+    const token = localStorage.getItem('token');
+
+    function showMessage(elementId, message, isError = false) {
+        const element = document.getElementById(elementId);
+        element.textContent = message;
+        element.classList.remove('hidden');
+        if (isError) {
+            element.classList.add('bg-red-100', 'border-red-400', 'text-red-700');
+            element.classList.remove('bg-green-100', 'border-green-400', 'text-green-700');
+        } else {
+            element.classList.add('bg-green-100', 'border-green-400', 'text-green-700');
+            element.classList.remove('bg-red-100', 'border-red-400', 'text-red-700');
+        }
+        setTimeout(() => {
+            element.classList.add('hidden');
+        }, 5000);
+    }
+
+    async function loadSettings() {
+        try {
+            const response = await fetch(`${API_URL}/settings`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await response.json();
+            if (result.success) {
+                const settings = result.data;
+                document.getElementById('systemName').value = settings.systemName || 'NexusStream';
+                document.getElementById('companyLogo').value = settings.companyLogo || '';
+                document.getElementById('sessionTimeout').value = settings.sessionTimeout || 120;
+                document.getElementById('defaultLanguage').value = settings.defaultLanguage || 'en';
+                document.getElementById('timeZone').value = settings.timeZone || 'Asia/Manila';
+                document.getElementById('dateFormat').value = settings.dateFormat || 'MM/DD/YYYY';
+                document.getElementById('mfaRequired').value = settings.mfaRequired || 'all';
+                document.getElementById('passwordExpiry').value = settings.passwordExpiry || 90;
+                document.getElementById('maxLoginAttempts').value = settings.maxLoginAttempts || 5;
+                document.getElementById('lockoutDuration').value = settings.lockoutDuration || 15;
+                document.getElementById('sessionWarning').value = settings.sessionWarning || 5;
+                document.getElementById('auditEnabled').value = settings.auditEnabled || 'true';
+                document.getElementById('lowStockThreshold').value = settings.lowStockThreshold || 10;
+                document.getElementById('autoReorder').value = settings.autoReorder || 'false';
+                document.getElementById('defaultWarehouse').value = settings.defaultWarehouse || 'Manila';
+                document.getElementById('valuationMethod').value = settings.valuationMethod || 'fifo';
+                document.getElementById('lowStockAlerts').value = settings.lowStockAlerts || 'true';
+                document.getElementById('dailySummary').value = settings.dailySummary || 'false';
+            }
+        } catch (error) {
+            console.error('Error loading settings:', error);
+        }
+    }
+
+    function resetSettings() {
+        document.getElementById('systemName').value = 'NexusStream';
+        document.getElementById('companyLogo').value = '';
+        document.getElementById('sessionTimeout').value = 120;
+        document.getElementById('defaultLanguage').value = 'en';
+        document.getElementById('timeZone').value = 'Asia/Manila';
+        document.getElementById('dateFormat').value = 'MM/DD/YYYY';
+        document.getElementById('mfaRequired').value = 'all';
+        document.getElementById('passwordExpiry').value = 90;
+        document.getElementById('maxLoginAttempts').value = 5;
+        document.getElementById('lockoutDuration').value = 15;
+        document.getElementById('sessionWarning').value = 5;
+        document.getElementById('auditEnabled').value = 'true';
+        document.getElementById('lowStockThreshold').value = 10;
+        document.getElementById('autoReorder').value = 'false';
+        document.getElementById('defaultWarehouse').value = 'Manila';
+        document.getElementById('valuationMethod').value = 'fifo';
+        document.getElementById('lowStockAlerts').value = 'true';
+        document.getElementById('dailySummary').value = 'false';
+        showMessage('settingsSuccess', 'Settings reset to defaults');
+    }
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const settings = {
+            systemName: document.getElementById('systemName').value,
+            companyLogo: document.getElementById('companyLogo').value,
+            sessionTimeout: parseInt(document.getElementById('sessionTimeout').value),
+            defaultLanguage: document.getElementById('defaultLanguage').value,
+            timeZone: document.getElementById('timeZone').value,
+            dateFormat: document.getElementById('dateFormat').value,
+            mfaRequired: document.getElementById('mfaRequired').value,
+            passwordExpiry: parseInt(document.getElementById('passwordExpiry').value),
+            maxLoginAttempts: parseInt(document.getElementById('maxLoginAttempts').value),
+            lockoutDuration: parseInt(document.getElementById('lockoutDuration').value),
+            sessionWarning: parseInt(document.getElementById('sessionWarning').value),
+            auditEnabled: document.getElementById('auditEnabled').value === 'true',
+            lowStockThreshold: parseInt(document.getElementById('lowStockThreshold').value),
+            autoReorder: document.getElementById('autoReorder').value === 'true',
+            defaultWarehouse: document.getElementById('defaultWarehouse').value,
+            valuationMethod: document.getElementById('valuationMethod').value,
+            lowStockAlerts: document.getElementById('lowStockAlerts').value === 'true',
+            dailySummary: document.getElementById('dailySummary').value === 'true'
+        };
+
+        try {
+            const response = await fetch(`${API_URL}/settings`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(settings)
+            });
+            const result = await response.json();
+            if (result.success) {
+                showMessage('settingsSuccess', 'All settings saved successfully!');
+            } else {
+                showMessage('settingsError', result.message || 'Error saving settings', true);
+            }
+        } catch (error) {
+            console.error('Error saving settings:', error);
+            showMessage('settingsError', 'Error saving settings', true);
+        }
+    });
+
+    loadSettings();
+</script>

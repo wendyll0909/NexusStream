@@ -1,0 +1,174 @@
+<div class="page-content">
+    <div class="bg-white shadow-sm px-8 py-4">
+        <h2 class="text-2xl font-bold text-gray-800">My Profile</h2>
+        <p class="text-gray-500">View and edit your personal information</p>
+    </div>
+
+    <div class="p-8">
+        <div class="max-w-2xl mx-auto">
+            <!-- Success/Error Messages -->
+            <div id="profileSuccess" class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4"></div>
+            <div id="profileError" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4"></div>
+
+            <div class="bg-white rounded-xl shadow-md p-8">
+                <div class="flex items-center justify-center mb-6">
+                    <div class="h-24 w-24 rounded-full bg-gradient-to-r from-purple-500 to-indigo-600 flex items-center justify-center text-white text-4xl border-4 border-purple-200">
+                        <i class="bi bi-person-circle"></i>
+                    </div>
+                </div>
+
+                <form id="profileForm" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                        <input type="text" id="fullName" required 
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Username</label>
+                        <input type="text" id="userName" disabled 
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500">
+                        <p class="text-xs text-gray-500 mt-1">Username cannot be changed</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Email Address</label>
+                        <input type="email" id="email" required 
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Role</label>
+                        <input type="text" id="role" disabled 
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-500">
+                    </div>
+                    
+                    <div class="border-t pt-4 mt-4">
+                        <h3 class="text-md font-semibold text-gray-800 mb-3">Change Password</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Current Password</label>
+                                <input type="password" id="currentPassword" 
+                                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">New Password</label>
+                                <input type="password" id="newPassword" 
+                                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                                <p class="text-xs text-gray-500 mt-1">Min 6 characters, include uppercase, lowercase, and number</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Confirm New Password</label>
+                                <input type="password" id="confirmPassword" 
+                                    class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-4">
+                        <button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition">
+                            <i class="bi bi-save mr-2"></i> Save Changes
+                        </button>
+                        <button type="button" onclick="loadProfile()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300 transition">
+                            <i class="bi bi-arrow-repeat mr-2"></i> Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../js/config.js"></script>
+<script>
+    const API_URL = CONFIG.API_BASE_URL;
+    const token = localStorage.getItem('token');
+    const userId = localStorage.getItem('userId');
+
+    function showMessage(elementId, message, isError = false) {
+        const element = document.getElementById(elementId);
+        element.textContent = message;
+        element.classList.remove('hidden');
+        if (isError) {
+            element.classList.add('bg-red-100', 'border-red-400', 'text-red-700');
+            element.classList.remove('bg-green-100', 'border-green-400', 'text-green-700');
+        } else {
+            element.classList.add('bg-green-100', 'border-green-400', 'text-green-700');
+            element.classList.remove('bg-red-100', 'border-red-400', 'text-red-700');
+        }
+        setTimeout(() => {
+            element.classList.add('hidden');
+        }, 5000);
+    }
+
+    async function loadProfile() {
+        try {
+            const response = await fetch(`${API_URL}/profile`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const result = await response.json();
+            if (result.success) {
+                const user = result.data;
+                document.getElementById('fullName').value = user.fullName;
+                document.getElementById('userName').value = user.userName;
+                document.getElementById('email').value = user.email;
+                document.getElementById('role').value = user.role;
+            }
+        } catch (error) {
+            console.error('Error loading profile:', error);
+            showMessage('profileError', 'Error loading profile data', true);
+        }
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        
+        if (newPassword && newPassword !== confirmPassword) {
+            showMessage('profileError', 'New passwords do not match', true);
+            return;
+        }
+        
+        if (newPassword && newPassword.length < 6) {
+            showMessage('profileError', 'Password must be at least 6 characters', true);
+            return;
+        }
+        
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{6,}$/;
+        if (newPassword && !passwordRegex.test(newPassword)) {
+            showMessage('profileError', 'Password must contain uppercase, lowercase, and number', true);
+            return;
+        }
+        
+        const profileData = {
+            fullName: document.getElementById('fullName').value,
+            email: document.getElementById('email').value
+        };
+        
+        if (newPassword) {
+            profileData.currentPassword = document.getElementById('currentPassword').value;
+            profileData.newPassword = newPassword;
+        }
+        
+        try {
+            const response = await fetch(`${API_URL}/profile`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(profileData)
+            });
+            const result = await response.json();
+            if (result.success) {
+                showMessage('profileSuccess', 'Profile updated successfully!');
+                localStorage.setItem('userName', document.getElementById('fullName').value);
+                document.getElementById('currentPassword').value = '';
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+            } else {
+                showMessage('profileError', result.message || 'Error updating profile', true);
+            }
+        } catch (error) {
+            console.error('Error updating profile:', error);
+            showMessage('profileError', 'Error updating profile', true);
+        }
+    });
+
+    loadProfile();
+</script>

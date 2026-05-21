@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusStream ISCMS - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .input-error {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+    <div class="container mx-auto px-4 py-16">
+        <div class="max-w-md mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
+            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-6 text-center">
+                <h1 class="text-3xl font-bold text-white">NexusStream</h1>
+                <p class="text-purple-200 mt-2">Integrated Supply Chain Management System</p>
+            </div>
+
+            <div class="p-8">
+                <div id="errorMessage"
+                    class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4" role="alert">
+                </div>
+                <div id="successMessage"
+                    class="hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4"
+                    role="alert"></div>
+
+                <!-- Login Form -->
+                <form id="loginForm" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Username</label>
+                        <input type="text" id="userName" required
+                            class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500 outline-none transition"
+                            autocomplete="username">
+                        <div id="usernameError" class="error-message hidden"></div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="password" required
+                            class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500 outline-none transition"
+                            autocomplete="current-password">
+                        <div id="passwordError" class="error-message hidden"></div>
+                    </div>
+
+                    <!-- MFA Code Field (hidden initially) -->
+                    <div id="mfaSection" class="hidden">
+                        <label class="block text-sm font-medium text-gray-700">Verification Code</label>
+                        <input type="text" id="otpCode" maxlength="6"
+                            class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500 outline-none transition"
+                            placeholder="Enter 6-digit code">
+                        <p class="text-xs text-gray-500 mt-1">Check your email for the verification code</p>
+                    </div>
+
+                    <!-- reCAPTCHA -->
+                    <div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>
+
+                    <button type="submit"
+                        class="w-full bg-purple-600 text-white font-bold py-3 rounded-lg hover:bg-purple-700 transition duration-300 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                        id="loginButton">
+                        Sign In
+                    </button>
+                </form>
+
+                <div class="mt-6 text-center text-sm text-gray-500">
+                    <p>Demo Credentials:</p>
+                    <p class="font-mono text-xs">admin / Admin123!</p>
+                    <p class="text-xs text-gray-400 mt-2">MFA code will be shown in console for testing</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script>
+        let currentUserId = null;
+        let isMfaMode = false;
+
+        function validateInput(input, type) {
+            const value = input.value.trim();
+            const errorDiv = document.getElementById(`${type}Error`);
+
+            if (!value) {
+                errorDiv.textContent = `${type.charAt(0).toUpperCase() + type.slice(1)} is required`;
+                errorDiv.classList.remove('hidden');
+                input.classList.add('input-error');
+                return false;
+            }
+
+            if (type === 'username' && value.length < CONFIG.VALIDATION.USERNAME_MIN_LENGTH) {
+                errorDiv.textContent = `Username must be at least ${CONFIG.VALIDATION.USERNAME_MIN_LENGTH} characters`;
+                errorDiv.classList.remove('hidden');
+                input.classList.add('input-error');
+                return false;
+            }
+
+            if (type === 'password' && value.length < CONFIG.VALIDATION.PASSWORD_MIN_LENGTH) {
+                errorDiv.textContent = `Password must be at least ${CONFIG.VALIDATION.PASSWORD_MIN_LENGTH} characters`;
+                errorDiv.classList.remove('hidden');
+                input.classList.add('input-error');
+                return false;
+            }
+
+            errorDiv.classList.add('hidden');
+            input.classList.remove('input-error');
+            return true;
+        }
+
+        function clearErrorOnInput(input, type) {
+            input.addEventListener('input', () => {
+                const errorDiv = document.getElementById(`${type}Error`);
+                if (errorDiv) {
+                    errorDiv.classList.add('hidden');
+                }
+                input.classList.remove('input-error');
+            });
+        }
+
+        const usernameInput = document.getElementById('userName');
+        const passwordInput = document.getElementById('password');
+        const otpInput = document.getElementById('otpCode');
+        const mfaSection = document.getElementById('mfaSection');
+        const loginButton = document.getElementById('loginButton');
+        const errorDiv = document.getElementById('errorMessage');
+        const successDiv = document.getElementById('successMessage');
+
+        usernameInput.addEventListener('blur', () => validateInput(usernameInput, 'username'));
+        passwordInput.addEventListener('blur', () => validateInput(passwordInput, 'password'));
+        clearErrorOnInput(usernameInput, 'username');
+        clearErrorOnInput(passwordInput, 'password');
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const userName = usernameInput.value.trim();
+            const password = passwordInput.value;
+            const otpCode = otpInput ? otpInput.value.trim() : '';
+
+            // Get reCAPTCHA token
+            let captchaToken = '';
+            if (typeof grecaptcha !== 'undefined') {
+                captchaToken = grecaptcha.getResponse() || '';
+            }
+
+            // Clear messages
+            errorDiv.classList.add('hidden');
+            successDiv.classList.add('hidden');
+
+            if (!validateInput(usernameInput, 'username') || !validateInput(passwordInput, 'password')) {
+                return;
+            }
+
+            // Require captcha on first login attempt (not MFA verification)
+            if (!isMfaMode && !captchaToken) {
+                errorDiv.textContent = 'Please complete the CAPTCHA verification.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            loginButton.disabled = true;
+            loginButton.textContent = isMfaMode ? 'Verifying...' : 'Signing in...';
+
+            try {
+                const payload = { userName, password, captchaToken };
+                if (otpCode) {
+                    payload.otpCode = otpCode;
+                }
+
+                const response = await fetch(`${CONFIG.API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                console.log('Login Response:', result);
+
+                if (response.ok && result.Success === true) {
+                    // Check if MFA is required
+                    if (result.Data && result.Data.requiresMfa === true) {
+                        currentUserId = result.Data.userId;
+                        isMfaMode = true;
+
+                        if (mfaSection) mfaSection.classList.remove('hidden');
+                        loginButton.disabled = false;
+                        loginButton.textContent = 'Verify Code';
+
+                        // Reset reCAPTCHA for next step
+                        if (typeof grecaptcha !== 'undefined') {
+                            grecaptcha.reset();
+                        }
+
+                        if (result.Data.debugOtp) {
+                            console.log('🔐 Development OTP:', result.Data.debugOtp);
+                            successDiv.textContent = `Verification code: ${result.Data.debugOtp}`;
+                        } else {
+                            successDiv.textContent = 'Verification code sent to your email!';
+                        }
+                        successDiv.classList.remove('hidden');
+                        return;
+                    }
+
+                    // Successful login
+                    const token = result.Data.token;
+                    const user = result.Data.user;
+
+                    console.log('Storing token:', token.substring(0, 20) + '...');
+                    console.log('User role:', user.Role);
+
+                    localStorage.setItem('token', token);
+                    localStorage.setItem('userRole', user.Role);
+                    localStorage.setItem('userName', user.FullName);
+                    localStorage.setItem('userId', user.UserID);
+
+                    successDiv.textContent = 'Login successful! Redirecting...';
+                    successDiv.classList.remove('hidden');
+
+                    setTimeout(() => {
+                        window.location.href = 'layout.html';
+                    }, 500);
+                } else {
+                    errorDiv.textContent = result.Message || 'Invalid username or password.';
+                    errorDiv.classList.remove('hidden');
+
+                    // Reset form state
+                    passwordInput.value = '';
+                    if (otpInput) otpInput.value = '';
+                    isMfaMode = false;
+                    if (mfaSection) mfaSection.classList.add('hidden');
+                    loginButton.disabled = false;
+                    loginButton.textContent = 'Sign In';
+
+                    // Reset captcha
+                    if (typeof grecaptcha !== 'undefined') {
+                        grecaptcha.reset();
+                    }
+
+                    passwordInput.focus();
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                errorDiv.textContent = `Connection error: ${error.message}`;
+                errorDiv.classList.remove('hidden');
+                loginButton.disabled = false;
+                loginButton.textContent = isMfaMode ? 'Verify Code' : 'Sign In';
+            }
+        });
+
+        // Check if already logged in
+        const token = localStorage.getItem('token');
+        if (token) {
+            console.log('Already have token, redirecting to layout');
+            window.location.href = 'layout.html';
+        }
+    </script>
+</body>
+
+</html>

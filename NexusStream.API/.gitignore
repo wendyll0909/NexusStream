@@ -1,0 +1,48 @@
+# Environment files - CRITICAL: Never commit these!
+.env
+*.env
+!.env.example
+
+# Build outputs
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.vs/
+
+# Visual Studio
+.vs/
+.vscode/
+
+# Logs
+logs/
+*.log
+*.logs
+
+# Database files
+*.mdf
+*.ldf
+*.db
+*.sqlite
+
+# Publish output
+/publish/
+/wwwroot/lib/
+/node_modules/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Test results
+TestResults/
